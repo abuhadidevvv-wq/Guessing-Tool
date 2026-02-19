@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Guessing Tool By Abu Hadi </title>
+    <style>
+        :root {
+            --neon-cyan: #cfcfcf;
+            --neon-pink: #598a87;
+            --matrix-green: #b4b9b5;
+        }
+
+        body {
+            background: #050505 url('https://i.pinimg.com/originals/93/1a/34/931a34ee24617c97348db6dca4c05b40.gif') no-repeat center center fixed;
+            background-size: cover;
+            color: var(--neon-cyan);
+            font-family: 'Orbitron', sans-serif;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1;
+        }
+
+        /* تصغير البوكس الرئيسي هنا */
+        .terminal {
+            position: relative;
+            z-index: 2;
+            width: 85%;
+            max-width: 750px; /* تم تصغير العرض من 1100 إلى 750 */
+            background: rgba(10, 10, 10, 0.9);
+            border: 2px solid var(--neon-cyan);
+            box-shadow: 0 0 30px var(--neon-cyan);
+            padding: 30px; /* تم تصغير الحشوة */
+            text-align: center;
+            border-radius: 10px;
+        }
+
+        h1 {
+            color: var(--neon-pink);
+            font-size: 22px; /* تصغير العنوان */
+            text-shadow: 0 0 10px var(--neon-pink);
+            margin: 0 0 15px 0;
+        }
+
+        /* تصغير خانة التخمين */
+        #display {
+            font-size: 50px; /* تم تصغير الخط من 90 إلى 50 */
+            color: #fff;
+            text-shadow: 0 0 15px var(--neon-cyan);
+            background: #000;
+            padding: 25px; /* تصغير الفراغ الداخلي */
+            border: 1px solid var(--neon-pink);
+            margin: 15px 0;
+            letter-spacing: 5px;
+            font-weight: bold;
+        }
+
+        /* شريط الأكواد المخمنة تحت */
+        .scanned-stream {
+            position: relative;
+            z-index: 2;
+            width: 85%;
+            max-width: 750px; /* تصغير الشريط ليتناسب مع البوكس */
+            height: 60px; /* تصغير الارتفاع */
+            margin-top: 15px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid var(--neon-pink);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            padding: 5px;
+        }
+
+        #stream-content {
+            display: inline-block;
+            color: var(--matrix-green);
+            font-family: monospace;
+            font-size: 14px; /* تصغير خط الشريط */
+        }
+
+        .stream-item {
+            display: inline-block;
+            margin: 0 10px;
+            opacity: 0.6;
+            border-right: 1px solid #333;
+            padding-right: 10px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            font-size: 16px; /* تصغير خط الإحصائيات */
+            margin-bottom: 5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px; /* تصغير حجم الأزرار */
+            font-size: 14px;
+            background: transparent;
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        button:hover {
+            background: var(--neon-cyan);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-cyan);
+        }
+
+        .btn-stop { border-color: var(--neon-pink); color: var(--neon-pink); }
+        .btn-stop:hover { background: var(--neon-pink); color: #fff; box-shadow: 0 0 20px var(--neon-pink); }
+    </style>
+</head>
+<body>
+
+<div class="overlay"></div>
+
+<div class="terminal">
+    <h1>Guessing Tool By Abu Hadi</h1>
+    
+    <div class="stats">
+        <div>Screening Attempts: <span id="attempts" style="color:#fff">0</span></div>
+        <div>Status: <span id="status" style="color:var(--neon-pink)">READY</span></div>
+    </div>
+
+    <div id="display">READY...</div>
+
+    <div class="controls">
+        <button onclick="runHack()">Start Guessing</button>
+        <button class="btn-stop" onclick="killHack()">Stop Guessing</button>
+    </div>
+</div>
+
+<div class="scanned-stream">
+    <div id="stream-content"></div>
+</div>
+
+<script>
+    let active = false;
+    let count = 0;
+    let timer = null;
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+    function generateCode() {
+        let c = "";
+        for (let i = 0; i < 12; i++) c += chars.charAt(Math.floor(Math.random() * chars.length));
+        return `${c.substring(0,4)}-${c.substring(4,8)}-${c.substring(8,12)}`;
+    }
+
+    function runHack() {
+        if (active) return;
+        active = true;
+        document.getElementById('status').innerText = "LIVE_SCANNING";
+        document.getElementById('status').style.color = "var(--matrix-green)";
+        document.getElementById('display').style.color = "#fff";
+        
+        timer = setInterval(() => {
+            let code = generateCode();
+            document.getElementById('display').innerText = code;
+            count++;
+            document.getElementById('attempts').innerText = count;
+
+            const stream = document.getElementById('stream-content');
+            const item = document.createElement('span');
+            item.className = 'stream-item';
+            item.innerText = code;
+            stream.prepend(item);
+
+            if (stream.childNodes.length > 20) {
+                stream.removeChild(stream.lastChild);
+            }
+
+            // نسبة نجاح وهمية
+            if (Math.random() > 0.9998) {
+                killHack();
+                document.getElementById('display').style.color = "var(--matrix-green)";
+                alert("🎯 تم العثور على تطابق! الكود: " + code);
+            }
+        }, 50);
+    }
+
+    function killHack() {
+        active = false;
+        clearInterval(timer);
+        timer = null;
+        document.getElementById('status').innerText = "STOPPED";
+        document.getElementById('status').style.color = "var(--neon-pink)";
+    }
+</script>
+
+</body>
+</html>
